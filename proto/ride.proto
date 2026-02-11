@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package ride;
+
+service RideService {
+  rpc GetRide (RideRequest) returns (RideResponse);
+}
+
+message RideRequest {
+  string ride_id = 1;
+}
+
+message RideResponse {
+  string rider_id = 1;
+  string driver_id = 2;
+  string status = 3;
+}

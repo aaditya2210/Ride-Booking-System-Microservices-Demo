@@ -1,0 +1,111 @@
+version: "3.8"
+
+services:
+
+  # ================= USER SERVICE =================
+  user-db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - ./user-service/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3307:3306"
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "5000:5000"
+    depends_on:
+      - user-db
+
+  # ================= DRIVER SERVICE =================
+  driver-db:
+    image: mongo
+    volumes:
+      - ./driver-service/init.js:/docker-entrypoint-initdb.d/init.js
+    ports:
+      - "27018:27017"
+
+  driver-service:
+    build: ./driver-service
+    ports:
+      - "5001:5001"
+    depends_on:
+      - driver-db
+
+  # ================= RIDE MATCHING SERVICE =================
+  ride-redis:
+    image: redis
+    ports:
+      - "6379:6379"
+
+  ride-matching-service:
+    build: ./ride-matching-service
+    ports:
+      - "5002:5002"  
+      - "50051"       
+    depends_on:
+      - ride-redis
+
+
+  # ================= PRICING SERVICE =================
+  pricing-redis:
+    image: redis
+    ports:
+      - "6380:6379"
+
+  pricing-service:
+    build: ./pricing-service
+    ports:
+      - "5003:5003"
+    depends_on:
+      - pricing-redis
+
+  # ================= PAYMENT SERVICE =================
+  payment-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - ./payment-service/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3308:3306"
+
+  payment-service:
+    build: ./payment-service
+    ports:
+      - "5004:5004"
+    depends_on:
+      - payment-db
+
+  # ================= NOTIFICATION SERVICE =================
+  notification-db:
+    image: mongo
+    volumes:
+      - ./notification-service/init.js:/docker-entrypoint-initdb.d/init.js
+    ports:
+      - "27019:27017"
+
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "5005:5005"
+    depends_on:
+      - notification-db
+
+  # ================= NGINX API GATEWAY =================
+  nginx:
+    image: nginx:latest
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - user-service
+      - driver-service
+      - ride-matching-service
+      - pricing-service
+      - payment-service
+      - notification-service
